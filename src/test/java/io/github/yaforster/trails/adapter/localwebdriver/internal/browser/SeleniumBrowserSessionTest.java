@@ -45,6 +45,22 @@ class SeleniumBrowserSessionTest {
     }
 
     @Test
+    void shouldCloseBrowserBeforeRemovingItsSessionDownloadDirectory() throws Exception {
+        WebDriver driver = mock();
+        Path sessionDownloads = Files.createDirectory(downloadDirectory.resolve("browser-session"));
+        Files.writeString(sessionDownloads.resolve("unexpected.txt"), "Unexpected");
+        SeleniumBrowserSession session = SeleniumBrowserSession.withFileSystemDownloads(driver, 100,
+                sessionDownloads);
+
+        session.closeAndCleanUp();
+
+        InOrder cleanup = inOrder(driver);
+        cleanup.verify(driver)
+               .quit();
+        assertThat(sessionDownloads).doesNotExist();
+    }
+
+    @Test
     void shouldFindReplacementElement_whenPageReplacesOriginalBeforeClick() {
         WebDriver driver = mock();
         WebElement replacement = mock();

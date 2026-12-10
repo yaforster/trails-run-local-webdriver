@@ -198,6 +198,28 @@ public class SeleniumBrowserSession implements BrowserSession {
         driver.quit();
     }
 
+    @Override
+    public void closeAndCleanUp() {
+        RuntimeException closeFailure = null;
+        try {
+            close();
+        } catch (RuntimeException exception) {
+            closeFailure = exception;
+        }
+        try {
+            clearDownloadedFiles();
+        } catch (RuntimeException cleanupFailure) {
+            if (closeFailure != null) {
+                closeFailure.addSuppressed(cleanupFailure);
+            } else {
+                throw cleanupFailure;
+            }
+        }
+        if (closeFailure != null) {
+            throw closeFailure;
+        }
+    }
+
     private JavascriptExecutor javascript() {
         return (JavascriptExecutor) driver;
     }
