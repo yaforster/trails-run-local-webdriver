@@ -60,5 +60,8 @@ logging:
     io.github.yaforster.trails.core.timing.ExecutionTiming: DEBUG
 ```
 
+Local adapter logs emitted during execution inherit the SDK's MDC fields. Configure the wrapper's log pattern as shown
+in the SDK README to display them.
+
 An explicit wait of 0 ms still navigates to the stage URL and captures a screenshot. The recorded test-set
 duration also includes browser startup and shutdown. Timing messages omit URLs and browser data.
