@@ -3,21 +3,33 @@ package io.github.yaforster.trails.adapter.localwebdriver.internal.browser;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class DownloadStabilityTrackerTest {
 
     @Test
-    void shouldAcceptEmptyInventory_afterThreeConsecutiveObservations() {
+    @DisplayName("Accept an empty inventory on the third observation")
+    void shouldAcceptEmptyInventoryOnTheThirdObservation() {
         DownloadStabilityTracker tracker = new DownloadStabilityTracker();
+        tracker.observeSnapshots(List.of());
+        tracker.observeSnapshots(List.of());
 
-        assertThat(tracker.observeSnapshots(List.of())).isEmpty();
-        assertThat(tracker.observeSnapshots(List.of())).isEmpty();
         assertThat(tracker.observeSnapshots(List.of())).contains(List.of());
     }
 
     @Test
-    void shouldRestartEmptyWindow_whenADownloadAppears() {
+    @DisplayName("Keep the second empty observation pending")
+    void shouldKeepEmptyInventoryPendingBeforeThirdObservation() {
+        DownloadStabilityTracker tracker = new DownloadStabilityTracker();
+        tracker.observeSnapshots(List.of());
+
+        assertThat(tracker.observeSnapshots(List.of())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Restart the empty window when a download appears")
+    void shouldRestartEmptyWindowWhenDownloadAppears() {
         DownloadStabilityTracker tracker = new DownloadStabilityTracker();
         tracker.observeSnapshots(List.of());
         tracker.observeSnapshots(List.of(new DownloadSnapshot("invoice.pdf", 42, 100)));
@@ -28,20 +40,31 @@ class DownloadStabilityTrackerTest {
     }
 
     @Test
-    void shouldWaitForFirefoxDownload_toFinish() {
+    @DisplayName("Wait while a Firefox download remains partial")
+    void shouldWaitWhileFirefoxDownloadIsPartial() {
+        DownloadStabilityTracker tracker = new DownloadStabilityTracker();
+        List<DownloadSnapshot> partial = List.of(new DownloadSnapshot("invoice.pdf.part", 42, 100));
+        tracker.observeSnapshots(partial);
+        tracker.observeSnapshots(partial);
+
+        assertThat(tracker.observeSnapshots(partial)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Accept the completed Firefox download after it stabilizes")
+    void shouldAcceptCompletedFirefoxDownload() {
         DownloadStabilityTracker tracker = new DownloadStabilityTracker();
         List<DownloadSnapshot> partial = List.of(new DownloadSnapshot("invoice.pdf.part", 42, 100));
         List<DownloadSnapshot> complete = List.of(new DownloadSnapshot("invoice.pdf", 84, 200));
+        tracker.observeSnapshots(partial);
+        assertThat(tracker.observeSnapshots(complete)).isEmpty();
+        assertThat(tracker.observeSnapshots(complete)).isEmpty();
 
-        tracker.observeSnapshots(partial);
-        tracker.observeSnapshots(partial);
-        assertThat(tracker.observeSnapshots(partial)).isEmpty();
-        assertThat(tracker.observeSnapshots(complete)).isEmpty();
-        assertThat(tracker.observeSnapshots(complete)).isEmpty();
         assertThat(tracker.observeSnapshots(complete)).contains(complete);
     }
 
     @Test
+    @DisplayName("Accept downloads when three consecutive observations are unchanged")
     void shouldAcceptDownloads_whenThreeConsecutiveObservationsAreUnchanged() {
         DownloadStabilityTracker tracker = new DownloadStabilityTracker();
         List<DownloadSnapshot> files = List.of(new DownloadSnapshot("invoice.pdf", 42, 100));
@@ -52,6 +75,7 @@ class DownloadStabilityTrackerTest {
     }
 
     @Test
+    @DisplayName("Restart stability window when file size changes")
     void shouldRestartStabilityWindow_whenFileSizeChanges() {
         DownloadStabilityTracker tracker = new DownloadStabilityTracker();
         List<DownloadSnapshot> initial = List.of(new DownloadSnapshot("invoice.pdf", 42, 100));
@@ -63,6 +87,7 @@ class DownloadStabilityTrackerTest {
     }
 
     @Test
+    @DisplayName("Restart stability window when downloads disappear")
     void shouldRestartStabilityWindow_whenDownloadsDisappear() {
         DownloadStabilityTracker tracker = new DownloadStabilityTracker();
         List<DownloadSnapshot> files = List.of(new DownloadSnapshot("invoice.pdf", 42, 100));

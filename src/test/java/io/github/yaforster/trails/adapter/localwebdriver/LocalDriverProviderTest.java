@@ -8,17 +8,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
-import org.slf4j.LoggerFactory;
 import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.firefox.FirefoxOptions;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 class LocalDriverProviderTest {
 
@@ -26,52 +25,134 @@ class LocalDriverProviderTest {
     Path directory;
 
     @Test
-    void shouldSetOnlySelectedBrowserBinaryAndKeepOtherOptionsUnset() throws IOException {
-        Path chrome = executable("chrome");
-        Path edge = executable("edge");
-        Path firefox = executable("firefox");
-        LocalWebdriverProperties properties = properties(
-                new LocalWebdriverProperties.BrowserBinaries(chrome, edge, firefox));
-        Path downloads = directory.resolve("downloads");
+    @DisplayName("Chrome uses its configured browser binary")
+    void shouldSetChromeBinary() throws IOException {
+        Path chrome = Files.createFile(directory.resolve("chrome"));
+        Path edge = Files.createFile(directory.resolve("edge"));
+        Path firefox = Files.createFile(directory.resolve("firefox"));
+        chrome.toFile()
+              .setExecutable(true);
+        edge.toFile()
+            .setExecutable(true);
+        firefox.toFile()
+               .setExecutable(true);
+        LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(chrome, edge,
+                firefox);
+        LocalWebdriverProperties properties = new LocalWebdriverProperties(null, Duration.ofSeconds(30), false,
+                new LocalWebdriverProperties.Drivers(null, null, null), binaries);
+        LocalDriverProvider provider = new LocalDriverProvider(Browser.CHROME, properties);
 
-        ChromeOptions chromeOptions = new LocalDriverProvider(Browser.CHROME, properties).chromeOptions(downloads);
-        EdgeOptions edgeOptions = new LocalDriverProvider(Browser.EDGE, properties).edgeOptions(downloads);
-        FirefoxOptions firefoxOptions = new LocalDriverProvider(Browser.FIREFOX, properties).firefoxOptions(downloads);
+        ChromeOptions options = provider.chromeOptions(directory);
 
-        assertThat(binary(chromeOptions, "goog:chromeOptions")).isEqualTo(chrome.toString());
-        assertThat(binary(edgeOptions, "ms:edgeOptions")).isEqualTo(edge.toString());
-        assertThat(binary(firefoxOptions, "moz:firefoxOptions")).isEqualTo(firefox.toString());
+        Map<?, ?> chromeOptions = (Map<?, ?>) options.getCapability("goog:chromeOptions");
+        assertThat(chromeOptions.get("binary")).isEqualTo(chrome.toString());
     }
 
     @Test
+    @DisplayName("Edge uses its configured browser binary")
+    void shouldSetEdgeBinary() throws IOException {
+        Path edge = Files.createFile(directory.resolve("edge"));
+        Path chrome = Files.createFile(directory.resolve("chrome"));
+        Path firefox = Files.createFile(directory.resolve("firefox"));
+        chrome.toFile()
+              .setExecutable(true);
+        edge.toFile()
+            .setExecutable(true);
+        firefox.toFile()
+               .setExecutable(true);
+        LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(chrome, edge,
+                firefox);
+        LocalWebdriverProperties properties = new LocalWebdriverProperties(null, Duration.ofSeconds(30), false,
+                new LocalWebdriverProperties.Drivers(null, null, null), binaries);
+        LocalDriverProvider provider = new LocalDriverProvider(Browser.EDGE, properties);
+
+        EdgeOptions options = provider.edgeOptions(directory);
+
+        Map<?, ?> edgeOptions = (Map<?, ?>) options.getCapability("ms:edgeOptions");
+        assertThat(edgeOptions.get("binary")).isEqualTo(edge.toString());
+    }
+
+    @Test
+    @DisplayName("Firefox uses its configured browser binary")
+    void shouldSetFirefoxBinary() throws IOException {
+        Path firefox = Files.createFile(directory.resolve("firefox"));
+        Path chrome = Files.createFile(directory.resolve("chrome"));
+        Path edge = Files.createFile(directory.resolve("edge"));
+        chrome.toFile()
+              .setExecutable(true);
+        edge.toFile()
+            .setExecutable(true);
+        firefox.toFile()
+               .setExecutable(true);
+        LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(chrome, edge,
+                firefox);
+        LocalWebdriverProperties properties = new LocalWebdriverProperties(null, Duration.ofSeconds(30), false,
+                new LocalWebdriverProperties.Drivers(null, null, null), binaries);
+        LocalDriverProvider provider = new LocalDriverProvider(Browser.FIREFOX, properties);
+
+        FirefoxOptions options = provider.firefoxOptions(directory);
+
+        Map<?, ?> firefoxOptions = (Map<?, ?>) options.getCapability("moz:firefoxOptions");
+        assertThat(firefoxOptions.get("binary")).isEqualTo(firefox.toString());
+    }
+
+    @Test
+    @DisplayName("A directory is not used as a browser binary")
     void shouldLeaveBinaryUnsetWhenPathIsDirectory() throws IOException {
         Path directoryPath = Files.createDirectory(directory.resolve("not-a-browser"));
-        LocalWebdriverProperties properties = properties(
-                new LocalWebdriverProperties.BrowserBinaries(directoryPath, null, null));
-        assertThat(binary(new LocalDriverProvider(Browser.CHROME, properties).chromeOptions(directory),
-                "goog:chromeOptions")).isNull();
+        LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(directoryPath,
+                null, null);
+        LocalWebdriverProperties properties = new LocalWebdriverProperties(null, Duration.ofSeconds(30), false,
+                new LocalWebdriverProperties.Drivers(null, null, null), binaries);
+        LocalDriverProvider provider = new LocalDriverProvider(Browser.CHROME, properties);
+
+        ChromeOptions options = provider.chromeOptions(directory);
+
+        Map<?, ?> chromeOptions = (Map<?, ?>) options.getCapability("goog:chromeOptions");
+        assertThat(chromeOptions.get("binary")).isNull();
     }
 
     @Test
+    @DisplayName("A missing browser binary is left unset")
     void shouldLeaveBinaryUnsetWhenFileIsMissing() {
         Path missing = directory.resolve("missing-browser");
-        LocalWebdriverProperties properties = properties(
-                new LocalWebdriverProperties.BrowserBinaries(null, null, missing));
-        assertThat(binary(new LocalDriverProvider(Browser.FIREFOX, properties).firefoxOptions(directory),
-                "moz:firefoxOptions")).isNull();
+        LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(null, null,
+                missing);
+        LocalWebdriverProperties properties = new LocalWebdriverProperties(null, Duration.ofSeconds(30), false,
+                new LocalWebdriverProperties.Drivers(null, null, null), binaries);
+        LocalDriverProvider provider = new LocalDriverProvider(Browser.FIREFOX, properties);
+
+        FirefoxOptions options = provider.firefoxOptions(directory);
+
+        Map<?, ?> firefoxOptions = (Map<?, ?>) options.getCapability("moz:firefoxOptions");
+        assertThat(firefoxOptions.get("binary")).isNull();
     }
 
     @Test
+    @DisplayName("Edge ignores the Chrome binary")
     void shouldIgnoreBinaryConfiguredForAnotherBrowser() throws IOException {
-        Path chrome = executable("chrome");
-        assertThat(binary(new LocalDriverProvider(Browser.EDGE,
-                properties(new LocalWebdriverProperties.BrowserBinaries(chrome, null, null))).edgeOptions(directory),
-                "ms:edgeOptions")).isNull();
+        Path chrome = Files.createFile(directory.resolve("chrome"));
+        chrome.toFile()
+              .setExecutable(true);
+        LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(chrome, null,
+                null);
+        LocalWebdriverProperties properties = new LocalWebdriverProperties(null, Duration.ofSeconds(30), false,
+                new LocalWebdriverProperties.Drivers(null, null, null), binaries);
+        LocalDriverProvider provider = new LocalDriverProvider(Browser.EDGE, properties);
+
+        EdgeOptions options = provider.edgeOptions(directory);
+
+        Map<?, ?> edgeOptions = (Map<?, ?>) options.getCapability("ms:edgeOptions");
+        assertThat(edgeOptions.get("binary")).isNull();
     }
 
     @Test
-    void shouldRejectExecutableRelativeOverrideAndWarn() throws IOException {
-        Path executable = executable("relative-browser");
+    @ExtendWith(OutputCaptureExtension.class)
+    @DisplayName("A relative browser binary produces a warning")
+    void shouldWarnForRelativeBrowserBinary(CapturedOutput output) throws IOException {
+        Path executable = Files.createFile(directory.resolve("relative-browser"));
+        executable.toFile()
+                  .setExecutable(true);
         Path workingDirectory = Path.of("")
                                     .toAbsolutePath();
         Assumptions.assumeTrue(workingDirectory.getRoot()
@@ -81,78 +162,108 @@ class LocalDriverProviderTest {
         Path relative = workingDirectory.relativize(executable.toAbsolutePath());
         Assumptions.assumeTrue(Files.isRegularFile(relative) && Files.isExecutable(relative),
                 "Relative fixture must resolve to an executable from the process working directory");
-        try (LogCapture capture = new LogCapture()) {
-            assertThat(binary(new LocalDriverProvider(Browser.CHROME,
-                    properties(new LocalWebdriverProperties.BrowserBinaries(relative, null, null))).chromeOptions(
-                            directory),
-                    "goog:chromeOptions")).isNull();
-            assertThat(capture.appender.list).anySatisfy(event -> assertThat(event.getLevel()).isEqualTo(Level.WARN));
-        }
+        LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(relative, null,
+                null);
+        LocalWebdriverProperties properties = new LocalWebdriverProperties(null, Duration.ofSeconds(30), false,
+                new LocalWebdriverProperties.Drivers(null, null, null), binaries);
+        LocalDriverProvider provider = new LocalDriverProvider(Browser.CHROME, properties);
+
+        provider.chromeOptions(directory);
+
+        assertThat(output).contains("Ignoring unusable CHROME browser binary path");
     }
 
     @Test
-    void shouldWarnForAbsoluteRegularFileWithoutExecutionPermissionWhenFilesystemSupportsIt() throws IOException {
+    @DisplayName("A relative browser binary is left unset")
+    void shouldLeaveRelativeBrowserBinaryUnset() throws IOException {
+        Path executable = Files.createFile(directory.resolve("relative-browser"));
+        executable.toFile()
+                  .setExecutable(true);
+        Path workingDirectory = Path.of("")
+                                    .toAbsolutePath();
+        Assumptions.assumeTrue(workingDirectory.getRoot()
+                                               .equals(executable.toAbsolutePath()
+                                                                 .getRoot()));
+        Path relative = workingDirectory.relativize(executable.toAbsolutePath());
+        Assumptions.assumeTrue(Files.isRegularFile(relative) && Files.isExecutable(relative));
+        LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(relative, null,
+                null);
+        LocalWebdriverProperties properties = new LocalWebdriverProperties(null, Duration.ofSeconds(30), false,
+                new LocalWebdriverProperties.Drivers(null, null, null), binaries);
+        LocalDriverProvider provider = new LocalDriverProvider(Browser.CHROME, properties);
+
+        ChromeOptions options = provider.chromeOptions(directory);
+
+        Map<?, ?> chromeOptions = (Map<?, ?>) options.getCapability("goog:chromeOptions");
+        assertThat(chromeOptions.get("binary")).isNull();
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    @DisplayName("A non-executable browser binary produces a warning")
+    void shouldWarnForNonExecutableBrowserBinary(CapturedOutput output) throws IOException {
         Path nonExecutable = Files.createFile(directory.resolve("non-executable-browser"));
         nonExecutable.toFile()
                      .setExecutable(false);
         Assumptions.assumeFalse(Files.isExecutable(nonExecutable),
                 "Filesystem does not represent a regular file without execution permission");
-        try (LogCapture capture = new LogCapture()) {
-            assertThat(binary(new LocalDriverProvider(Browser.FIREFOX,
-                    properties(new LocalWebdriverProperties.BrowserBinaries(null, null, nonExecutable))).firefoxOptions(
-                            directory),
-                    "moz:firefoxOptions")).isNull();
-            assertThat(capture.appender.list).anySatisfy(event -> assertThat(event.getLevel()).isEqualTo(Level.WARN));
-        }
+        LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(null, null,
+                nonExecutable);
+        LocalWebdriverProperties properties = new LocalWebdriverProperties(null, Duration.ofSeconds(30), false,
+                new LocalWebdriverProperties.Drivers(null, null, null), binaries);
+        LocalDriverProvider provider = new LocalDriverProvider(Browser.FIREFOX, properties);
+
+        provider.firefoxOptions(directory);
+
+        assertThat(output).contains("Ignoring unusable FIREFOX browser binary path");
     }
 
     @Test
-    void shouldNotWarnWhenBrowserBinaryIsOmitted() {
-        LocalWebdriverProperties properties = properties(
-                new LocalWebdriverProperties.BrowserBinaries(null, null, null));
-        try (LogCapture capture = new LogCapture()) {
-            assertThat(binary(new LocalDriverProvider(Browser.EDGE, properties).edgeOptions(directory),
-                    "ms:edgeOptions")).isNull();
-            assertThat(capture.appender.list).isEmpty();
-        }
-    }
-
-    private Path executable(String name) throws IOException {
-        Path path = Files.createFile(directory.resolve(name));
-        path.toFile()
-            .setExecutable(true);
-        return path;
-    }
-
-    private LocalWebdriverProperties properties(LocalWebdriverProperties.BrowserBinaries binaries) {
-        return new LocalWebdriverProperties(null, Duration.ofSeconds(30), false,
+    @DisplayName("A non-executable browser binary is left unset")
+    void shouldLeaveNonExecutableBrowserBinaryUnset() throws IOException {
+        Path nonExecutable = Files.createFile(directory.resolve("non-executable-browser"));
+        nonExecutable.toFile()
+                     .setExecutable(false);
+        Assumptions.assumeFalse(Files.isExecutable(nonExecutable));
+        LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(null, null,
+                nonExecutable);
+        LocalWebdriverProperties properties = new LocalWebdriverProperties(null, Duration.ofSeconds(30), false,
                 new LocalWebdriverProperties.Drivers(null, null, null), binaries);
+        LocalDriverProvider provider = new LocalDriverProvider(Browser.FIREFOX, properties);
+
+        FirefoxOptions options = provider.firefoxOptions(directory);
+
+        Map<?, ?> firefoxOptions = (Map<?, ?>) options.getCapability("moz:firefoxOptions");
+        assertThat(firefoxOptions.get("binary")).isNull();
     }
 
-    private String binary(org.openqa.selenium.Capabilities options, String capability) {
-        Object browserOptions = options.asMap()
-                                       .get(capability);
-        if (!(browserOptions instanceof Map<?, ?> values)) {
-            return null;
-        }
-        Object binary = values.get("binary");
-        return binary instanceof String path ? path : null;
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    @DisplayName("An omitted browser binary produces no warning")
+    void shouldNotWarnWhenBrowserBinaryIsOmitted(CapturedOutput output) {
+        LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(null, null,
+                null);
+        LocalWebdriverProperties properties = new LocalWebdriverProperties(null, Duration.ofSeconds(30), false,
+                new LocalWebdriverProperties.Drivers(null, null, null), binaries);
+        LocalDriverProvider provider = new LocalDriverProvider(Browser.EDGE, properties);
+
+        provider.edgeOptions(directory);
+
+        assertThat(output).doesNotContain("LocalDriverProvider");
     }
 
-    private static final class LogCapture implements AutoCloseable {
-        private final Logger logger = (Logger) LoggerFactory.getLogger(LocalDriverProvider.class);
-        private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    @Test
+    @DisplayName("An omitted browser binary is left unset")
+    void shouldLeaveOmittedBrowserBinaryUnset() {
+        LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(null, null,
+                null);
+        LocalWebdriverProperties properties = new LocalWebdriverProperties(null, Duration.ofSeconds(30), false,
+                new LocalWebdriverProperties.Drivers(null, null, null), binaries);
+        LocalDriverProvider provider = new LocalDriverProvider(Browser.EDGE, properties);
 
-        private LogCapture() {
-            appender.setContext(logger.getLoggerContext());
-            appender.start();
-            logger.addAppender(appender);
-        }
+        EdgeOptions options = provider.edgeOptions(directory);
 
-        @Override
-        public void close() {
-            logger.detachAppender(appender);
-            appender.stop();
-        }
+        Map<?, ?> edgeOptions = (Map<?, ?>) options.getCapability("ms:edgeOptions");
+        assertThat(edgeOptions.get("binary")).isNull();
     }
 }

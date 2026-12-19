@@ -17,7 +17,10 @@ import java.nio.file.Path;
 import java.nio.file.Files;
 import io.github.yaforster.trails.core.test.FileData;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.By;
@@ -34,6 +37,7 @@ class SeleniumBrowserSessionTest {
     Path downloadDirectory;
 
     @Test
+    @DisplayName("Collect local downloads when driver has no managed download capability")
     void shouldCollectLocalDownloads_whenDriverHasNoManagedDownloadCapability() throws Exception {
         WebDriver driver = mock();
         Files.writeString(downloadDirectory.resolve("receipt.txt"), "Receipt");
@@ -45,6 +49,7 @@ class SeleniumBrowserSessionTest {
     }
 
     @Test
+    @DisplayName("Close browser before removing its session download directory")
     void shouldCloseBrowserBeforeRemovingItsSessionDownloadDirectory() throws Exception {
         WebDriver driver = mock();
         Path sessionDownloads = Files.createDirectory(downloadDirectory.resolve("browser-session"));
@@ -60,6 +65,7 @@ class SeleniumBrowserSessionTest {
     }
 
     @Test
+    @DisplayName("Find replacement element when page replaces original before click")
     void shouldFindReplacementElement_whenPageReplacesOriginalBeforeClick() {
         WebDriver driver = mock();
         WebElement replacement = mock();
@@ -78,6 +84,7 @@ class SeleniumBrowserSessionTest {
     }
 
     @Test
+    @DisplayName("Clear input before typing when replacement is requested")
     void shouldClearInputBeforeTyping_whenReplacementIsRequested() {
         WebDriver driver = mock();
         WebElement input = mock();
@@ -97,7 +104,8 @@ class SeleniumBrowserSessionTest {
     }
 
     @Test
-    void shouldPerformOneAbsoluteViewportPointerSequenceForCoordinateClick() {
+    @DisplayName("Coordinate clicks move, press and release the pointer")
+    void shouldPerformPointerActionsForCoordinateClick() {
         WebDriver driver = mock(WebDriver.class, withSettings().extraInterfaces(Interactive.class));
 
         SeleniumBrowserSession.withFileSystemDownloads(driver, 100, downloadDirectory)
@@ -112,9 +120,25 @@ class SeleniumBrowserSessionTest {
         List<Map<String, Object>> actions = (List<Map<String, Object>>) encoded.get("actions");
         assertThat(actions).extracting(action -> action.get("type"))
                            .containsExactly("pointerMove", "pointerDown", "pointerUp");
-        assertThat(actions.getFirst()).containsEntry("origin", "viewport")
-                                      .containsEntry("x", 12)
-                                      .containsEntry("y", 34);
+    }
+
+    @ParameterizedTest(name = "{0} is {1}")
+    @CsvSource({"origin, viewport", "x, 12", "y, 34"})
+    @DisplayName("Coordinate clicks use viewport coordinates")
+    void shouldUseViewportCoordinatesForCoordinateClick(String coordinate, String expected) {
+        WebDriver driver = mock(WebDriver.class, withSettings().extraInterfaces(Interactive.class));
+
+        SeleniumBrowserSession.withFileSystemDownloads(driver, 100, downloadDirectory)
+                              .click(new ViewportCoordinates(12, 34));
+
+        ArgumentCaptor<Collection<Sequence>> sequences = ArgumentCaptor.forClass(Collection.class);
+        verify((Interactive) driver).perform(sequences.capture());
+        Map<String, Object> encoded = sequences.getValue()
+                                               .iterator()
+                                               .next()
+                                               .encode();
+        List<Map<String, Object>> actions = (List<Map<String, Object>>) encoded.get("actions");
+        assertThat(actions.getFirst().get(coordinate).toString()).isEqualTo(expected);
     }
 
 }
