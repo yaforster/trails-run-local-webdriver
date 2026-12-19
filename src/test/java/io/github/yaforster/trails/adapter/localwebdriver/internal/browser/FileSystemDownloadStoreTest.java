@@ -6,8 +6,10 @@ import io.github.yaforster.trails.core.test.FileData;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.io.TempDir;
 
 class FileSystemDownloadStoreTest {
@@ -20,6 +22,13 @@ class FileSystemDownloadStoreTest {
         FileSystemDownloadStore downloads = new FileSystemDownloadStore(temporaryDirectory, 1);
 
         assertThat(downloads.downloadedFiles()).isEmpty();
+    }
+
+    @Test
+    void shouldReturnEmptyInventory_beforeTheDownloadTimeout() {
+        FileSystemDownloadStore downloads = new FileSystemDownloadStore(temporaryDirectory, 8_000);
+
+        Assertions.assertTimeout(Duration.ofSeconds(5), () -> assertThat(downloads.downloadedFiles()).isEmpty());
     }
 
     @Test

@@ -49,8 +49,7 @@ class SeleniumBrowserSessionTest {
         WebDriver driver = mock();
         Path sessionDownloads = Files.createDirectory(downloadDirectory.resolve("browser-session"));
         Files.writeString(sessionDownloads.resolve("unexpected.txt"), "Unexpected");
-        SeleniumBrowserSession session = SeleniumBrowserSession.withFileSystemDownloads(driver, 100,
-                sessionDownloads);
+        SeleniumBrowserSession session = SeleniumBrowserSession.withFileSystemDownloads(driver, 100, sessionDownloads);
 
         session.closeAndCleanUp();
 

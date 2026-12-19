@@ -18,7 +18,6 @@ final class FileSystemDownloadStore {
 
     private final Path directory;
     private final int timeoutMillis;
-    private final DownloadStabilityTracker tracker = new DownloadStabilityTracker();
 
     FileSystemDownloadStore(Path directory, int timeoutMillis) {
         this.directory = directory;
@@ -47,6 +46,7 @@ final class FileSystemDownloadStore {
     }
 
     private List<DownloadSnapshot> waitForStableDownloads() {
+        DownloadStabilityTracker tracker = new DownloadStabilityTracker();
         // null tells Selenium to keep waiting, rather than accept an unfinished download.
         return new FluentWait<>(directory).withTimeout(Duration.ofMillis(timeoutMillis))
                                           .pollingEvery(Duration.ofMillis(100))

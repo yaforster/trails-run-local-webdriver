@@ -9,4 +9,8 @@ final class DownloadFileNamePolicy {
                 || name.startsWith(".org.chromium.Chromium.");
     }
 
+    static boolean isDownloadInProgress(String name) {
+        return name.endsWith(".part") || name.endsWith(".crdownload") || name.endsWith(".download");
+    }
+
 }

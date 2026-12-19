@@ -1,5 +1,7 @@
 package io.github.yaforster.trails.adapter.localwebdriver.internal.browser;
 
+import io.github.yaforster.trails.core.timing.ExecutionTiming;
+import io.github.yaforster.trails.core.timing.TimedOperation;
 import io.github.yaforster.trails.core.test.BrowserElementText;
 import io.github.yaforster.trails.core.test.BrowserSession;
 import io.github.yaforster.trails.core.test.FileData;
@@ -195,7 +197,7 @@ public class SeleniumBrowserSession implements BrowserSession {
 
     @Override
     public void close() {
-        driver.quit();
+        ExecutionTiming.measure(TimedOperation.BROWSER_QUIT, driver::quit);
     }
 
     @Override
@@ -207,7 +209,7 @@ public class SeleniumBrowserSession implements BrowserSession {
             closeFailure = exception;
         }
         try {
-            clearDownloadedFiles();
+            ExecutionTiming.measure(TimedOperation.DOWNLOAD_CLEANUP, this::clearDownloadedFiles);
         } catch (RuntimeException cleanupFailure) {
             if (closeFailure != null) {
                 closeFailure.addSuppressed(cleanupFailure);
