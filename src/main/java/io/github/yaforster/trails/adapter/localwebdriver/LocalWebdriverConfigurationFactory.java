@@ -2,10 +2,14 @@ package io.github.yaforster.trails.adapter.localwebdriver;
 
 import io.github.yaforster.trails.adapter.localwebdriver.internal.execution.TestExecutionDataFactory;
 import io.github.yaforster.trails.app.services.WebdriverConfigurationFactory;
+import io.github.yaforster.trails.app.services.StageDatabaseService;
+import io.github.yaforster.trails.app.services.TestPlanDatabaseService;
 import io.github.yaforster.trails.core.test.DriverProvider;
 import io.github.yaforster.trails.core.test.TestExecutionData;
 import io.github.yaforster.trails.core.test.TestPlanRunDefinition;
 import io.github.yaforster.trails.sdk.composition.TrailsComposition;
+import io.github.yaforster.trails.sdk.composition.TrailsPersistenceRegistration;
+import java.net.URI;
 import java.util.Objects;
 import java.util.Optional;
 import org.springframework.beans.factory.ObjectProvider;
@@ -32,14 +36,19 @@ final class LocalWebdriverConfigurationFactory implements WebdriverConfiguration
 
     @Override
     public TestExecutionData getTestExecutionData(TestPlanRunDefinition definition) {
+        TestExecutionDataFactory factory = executionDataFactory();
+        return factory.executionData(definition);
+    }
+
+    private TestExecutionDataFactory executionDataFactory() {
         TrailsComposition readyComposition = composition.getObject();
-        return new TestExecutionDataFactory(readyComposition.persistence()
-                                                            .ports()
-                                                            .testPlanDatabaseService(),
-                readyComposition.persistence()
-                                .ports()
-                                .stageDatabaseService(),
-                Optional.ofNullable(properties.browserBaseUrl()), edge, chrome, firefox).executionData(definition);
+        TrailsPersistenceRegistration persistence = readyComposition.persistence();
+        TrailsPersistenceRegistration.Ports ports = persistence.ports();
+        TestPlanDatabaseService testPlans = ports.testPlanDatabaseService();
+        StageDatabaseService stages = ports.stageDatabaseService();
+        URI configuredBrowserBaseUrl = properties.browserBaseUrl();
+        Optional<URI> browserBaseUrl = Optional.ofNullable(configuredBrowserBaseUrl);
+        return new TestExecutionDataFactory(testPlans, stages, browserBaseUrl, edge, chrome, firefox);
     }
 
 }

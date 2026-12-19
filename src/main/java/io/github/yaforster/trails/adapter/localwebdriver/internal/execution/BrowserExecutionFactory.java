@@ -46,10 +46,12 @@ public final class BrowserExecutionFactory {
         Objects.requireNonNull(documents, "Document execution is required");
         try {
             WebDriver driver = Objects.requireNonNull(driverFactory.get(), "WebDriver factory returned no driver");
-            return Optional.of(initializeExecution(driver, initializer, browserSessionFactory, documents));
+            BrowserExecution execution = initializeExecution(driver, initializer, browserSessionFactory, documents);
+            return Optional.of(execution);
         } catch (RuntimeException exception) {
-            LOGGER.warn("{} WebDriver session initialization failed: {}", sessionDescription, exception.getClass()
-                                                                                                       .getSimpleName());
+            String failureType = exception.getClass()
+                                          .getSimpleName();
+            LOGGER.warn("{} WebDriver session initialization failed: {}", sessionDescription, failureType);
             return Optional.empty();
         }
     }

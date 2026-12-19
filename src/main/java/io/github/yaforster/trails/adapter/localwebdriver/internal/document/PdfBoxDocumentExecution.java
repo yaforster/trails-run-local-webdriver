@@ -31,33 +31,42 @@ public class PdfBoxDocumentExecution implements DocumentExecution {
 
     @Override
     public boolean isPdf(FileData file) {
-        String fileName = file.fileName() == null
-                ? ""
-                : file.fileName()
-                      .toLowerCase(Locale.ROOT);
-        return fileName.endsWith(".pdf") || hasPdfHeader(file.content() == null ? new byte[0] : file.content());
+        String fileName = file.fileName();
+        if (fileName != null && fileName.toLowerCase(Locale.ROOT)
+                                        .endsWith(".pdf")) {
+            return true;
+        }
+        byte[] content = file.content();
+        return content != null && hasPdfHeader(content);
     }
 
     @Override
     public ExtractedDocumentContent extract(FileData file) throws DocumentTextExtractionException {
         requireDocumentContent(file);
         if (!isPdf(file)) {
-            return new ExtractedDocumentContent(file.fileName(), new String(file.content(), StandardCharsets.UTF_8),
-                    "Plain text");
+            byte[] content = file.content();
+            String text = new String(content, StandardCharsets.UTF_8);
+            String fileName = file.fileName();
+            return new ExtractedDocumentContent(fileName, text, "Plain text");
         }
         return extractPdfText(file);
     }
 
     private void requireDocumentContent(FileData file) throws DocumentTextExtractionException {
-        if (file.content() == null || file.content().length == 0) {
+        byte[] content = file.content();
+        if (content == null || content.length == 0) {
             throw new DocumentTextExtractionException("The downloaded document is empty.");
         }
     }
 
     private ExtractedDocumentContent extractPdfText(FileData file) throws DocumentTextExtractionException {
-        try (PDDocument document = PDDocument.load(file.content())) {
+        byte[] content = file.content();
+        try (PDDocument document = PDDocument.load(content)) {
             ensureUnencrypted(document);
-            return new ExtractedDocumentContent(file.fileName(), new PDFTextStripper().getText(document), "PDF");
+            PDFTextStripper textStripper = new PDFTextStripper();
+            String text = textStripper.getText(document);
+            String fileName = file.fileName();
+            return new ExtractedDocumentContent(fileName, text, "PDF");
         } catch (IOException exception) {
             throw new DocumentTextExtractionException("The PDF document could not be parsed.", exception);
         }
@@ -66,13 +75,18 @@ public class PdfBoxDocumentExecution implements DocumentExecution {
     @Override
     public Optional<PdfVisualProof> renderPdfProof(FileData file, String expectedText, boolean caseSensitive)
             throws DocumentTextExtractionException {
-        try (PDDocument document = PDDocument.load(file.content())) {
+        byte[] content = file.content();
+        try (PDDocument document = PDDocument.load(content)) {
             ensureUnencrypted(document);
-            Optional<TextMatch> match = new PdfTextMatchLocator(expectedText, caseSensitive).findFirstMatch(document);
+            PdfTextMatchLocator locator = new PdfTextMatchLocator(expectedText, caseSensitive);
+            Optional<TextMatch> match = locator.findFirstMatch(document);
             if (match.isEmpty()) {
                 return Optional.empty();
             }
-            return Optional.of(renderMatchingPage(document, file.fileName(), expectedText, match.get()));
+            TextMatch textMatch = match.get();
+            String fileName = file.fileName();
+            PdfVisualProof proof = renderMatchingPage(document, fileName, expectedText, textMatch);
+            return Optional.of(proof);
         } catch (IOException exception) {
             throw new DocumentTextExtractionException("The PDF document could not be parsed.", exception);
         }
@@ -80,10 +94,16 @@ public class PdfBoxDocumentExecution implements DocumentExecution {
 
     private PdfVisualProof renderMatchingPage(PDDocument document, String fileName, String expectedText,
             TextMatch match) throws IOException {
-        BufferedImage image = new PDFRenderer(document).renderImageWithDPI(match.pageIndex(), PROOF_DPI, ImageType.RGB);
-        int scrollTop = imagePixelsFromPdfPoints(match.topEdgePoints());
-        return new PdfVisualProof(fileName, expectedText, match.pageIndex() + 1, scrollTop, image.getWidth(),
-                image.getHeight(), encodePng(image));
+        PDFRenderer renderer = new PDFRenderer(document);
+        int pageIndex = match.pageIndex();
+        BufferedImage image = renderer.renderImageWithDPI(pageIndex, PROOF_DPI, ImageType.RGB);
+        float topEdgePoints = match.topEdgePoints();
+        int scrollTop = imagePixelsFromPdfPoints(topEdgePoints);
+        int pageNumber = pageIndex + 1;
+        int imageWidth = image.getWidth();
+        int imageHeight = image.getHeight();
+        String encodedImage = encodePng(image);
+        return new PdfVisualProof(fileName, expectedText, pageNumber, scrollTop, imageWidth, imageHeight, encodedImage);
     }
 
     private int imagePixelsFromPdfPoints(float points) {

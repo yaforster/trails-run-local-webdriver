@@ -62,16 +62,25 @@ public final class TestExecutionDataFactory {
      */
     public TestExecutionData executionData(TestPlanRunDefinition definition) {
         Objects.requireNonNull(definition, "Test plan run definition is required");
-        TestPlan plan = requireExecutablePlan(definition.testPlanID());
-        URL applicationUrl = resolveBrowserStageUrl(plan.getApplicationID(), plan.getStageID());
-        List<WebDriverData> webDrivers = configureRequestedBrowsers(definition.browsersToTest(), applicationUrl);
-        return new TestExecutionData(webDrivers, plan.getActions(), plan.getApplicationID(), plan.getStageID(),
-                plan.getId(), plan.getLabel());
+        Long requestedPlanId = definition.testPlanID();
+        TestPlan plan = requireExecutablePlan(requestedPlanId);
+        Long applicationId = plan.getApplicationID();
+        Long stageId = plan.getStageID();
+        URL applicationUrl = resolveBrowserStageUrl(applicationId, stageId);
+        List<Browser> requestedBrowsers = definition.browsersToTest();
+        List<WebDriverData> webDrivers = configureRequestedBrowsers(requestedBrowsers, applicationUrl);
+        var actions = plan.getActions();
+        Long planId = plan.getId();
+        String planLabel = plan.getLabel();
+        return new TestExecutionData(webDrivers, actions, applicationId, stageId, planId, planLabel);
     }
 
     private List<WebDriverData> configureRequestedBrowsers(List<Browser> browsers, URL applicationUrl) {
         return browsers.stream()
-                       .map(browser -> new WebDriverData(drivers.get(browser), applicationUrl, browser))
+                       .map(browser -> {
+                           DriverProvider provider = drivers.get(browser);
+                           return new WebDriverData(provider, applicationUrl, browser);
+                       })
                        .toList();
     }
 
@@ -82,10 +91,13 @@ public final class TestExecutionDataFactory {
     }
 
     private URL resolveBrowserStageUrl(Long applicationId, Long stageId) {
-        PersistedStage stage = stages.getStage(new StageDatabaseService.StageDetails(applicationId, stageId, true))
+        StageDatabaseService.StageDetails details = new StageDatabaseService.StageDetails(applicationId, stageId, true);
+        PersistedStage stage = stages.getStage(details)
                                      .orElseThrow(() -> new EntityMissingException(
                                              "Stage with id " + stageId + " could not be found."));
-        URI browserUri = replaceLoopbackOrigin(URI.create(stage.url()));
+        String stageUrl = stage.url();
+        URI stageUri = URI.create(stageUrl);
+        URI browserUri = replaceLoopbackOrigin(stageUri);
         return toStageUrl(browserUri);
     }
 
@@ -96,11 +108,18 @@ public final class TestExecutionDataFactory {
         URI base = browserBaseUri.get();
         // A remote browser's localhost points to its own machine. Replace only the
         // origin and preserve encoded path, query and fragment from the persisted URL.
-        String path = stageUri.getRawPath() == null ? "" : stageUri.getRawPath();
-        String query = stageUri.getRawQuery() == null ? "" : "?" + stageUri.getRawQuery();
-        String fragment = stageUri.getRawFragment() == null ? "" : "#" + stageUri.getRawFragment();
-        return URI.create(base.getScheme() + "://" + base.getAuthority())
-                  .resolve(path + query + fragment);
+        String path = Optional.ofNullable(stageUri.getRawPath())
+                              .orElse("");
+        String query = Optional.ofNullable(stageUri.getRawQuery())
+                               .map(value -> "?" + value)
+                               .orElse("");
+        String fragment = Optional.ofNullable(stageUri.getRawFragment())
+                                  .map(value -> "#" + value)
+                                  .orElse("");
+        String origin = base.getScheme() + "://" + base.getAuthority();
+        String location = path + query + fragment;
+        URI browserOrigin = URI.create(origin);
+        return browserOrigin.resolve(location);
     }
 
     private boolean isLoopback(URI uri) {

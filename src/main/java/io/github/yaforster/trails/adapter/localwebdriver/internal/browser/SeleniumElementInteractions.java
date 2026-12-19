@@ -39,7 +39,10 @@ final class SeleniumElementInteractions {
     }
 
     String click(Locator locator) {
-        return withCurrentElement(locator, element -> clickControl(resolveUsableControl(element)));
+        return withCurrentElement(locator, element -> {
+            WebElement control = resolveUsableControl(element);
+            return clickControl(control);
+        });
     }
 
     String type(Locator locator, String value, boolean clearBeforeTyping, long delayAfterClearMillis) {
@@ -73,7 +76,9 @@ final class SeleniumElementInteractions {
 
     Optional<WebElement> findIfPresent(Locator locator) {
         try {
-            return Optional.ofNullable(driver.findElement(seleniumLocator(locator)));
+            By selector = seleniumLocator(locator);
+            WebElement element = driver.findElement(selector);
+            return Optional.ofNullable(element);
         } catch (NoSuchElementException | StaleElementReferenceException ignored) {
             return Optional.empty();
         }
@@ -102,16 +107,20 @@ final class SeleniumElementInteractions {
 
     private String selectVisibleOption(WebElement element, String label) {
         if ("select".equalsIgnoreCase(element.getTagName())) {
-            new Select(element).selectByVisibleText(label);
+            Select select = new Select(element);
+            select.selectByVisibleText(label);
             return describeElement(element);
         }
-        return new AriaComboboxSelect(driver).select(element, label);
+        AriaComboboxSelect combobox = new AriaComboboxSelect(driver);
+        return combobox.select(element, label);
     }
 
     private <T> T withCurrentElement(Locator locator, Function<WebElement, T> action) {
         return elementWait().until(ignored -> {
             try {
-                return action.apply(driver.findElement(seleniumLocator(locator)));
+                By selector = seleniumLocator(locator);
+                WebElement element = driver.findElement(selector);
+                return action.apply(element);
             } catch (StaleElementReferenceException exception) {
                 // Pages can replace controls after we find them. In Selenium's wait callback,
                 // null means "try again", so the next attempt finds the replacement control.

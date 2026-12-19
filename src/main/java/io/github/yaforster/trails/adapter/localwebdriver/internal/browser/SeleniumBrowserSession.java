@@ -14,11 +14,13 @@ import io.github.yaforster.trails.core.test.action.browser.viewport.ViewportResi
 import io.github.yaforster.trails.core.test.action.element.ElementValueSource;
 import io.github.yaforster.trails.core.test.action.element.Locator;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.Cookie;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.interactions.PointerInput;
+import org.openqa.selenium.interactions.Interaction;
 import org.openqa.selenium.interactions.Interactive;
 import org.openqa.selenium.interactions.Sequence;
 
@@ -84,7 +86,8 @@ public class SeleniumBrowserSession implements BrowserSession {
 
     @Override
     public String captureScreenshot() {
-        return ((TakesScreenshot) driver).getScreenshotAs(OutputType.BASE64);
+        TakesScreenshot screenshotDriver = (TakesScreenshot) driver;
+        return screenshotDriver.getScreenshotAs(OutputType.BASE64);
     }
 
     @Override
@@ -114,19 +117,28 @@ public class SeleniumBrowserSession implements BrowserSession {
 
     @Override
     public void click(ViewportCoordinates coordinates) {
-        ((Interactive) driver).perform(List.of(coordinateClick(coordinates)));
+        Sequence click = coordinateClick(coordinates);
+        List<Sequence> actions = List.of(click);
+        Interactive interactiveDriver = (Interactive) driver;
+        interactiveDriver.perform(actions);
     }
 
     private Sequence coordinateClick(ViewportCoordinates coordinates) {
         PointerInput pointer = new PointerInput(PointerInput.Kind.MOUSE, "coordinate-click");
         // Selenium describes a real mouse click as movement, press, then release.
         // Viewport origin keeps the coordinates relative to the visible page, not an element.
-        return new Sequence(pointer, 0)
-                                       .addAction(
-                                               pointer.createPointerMove(Duration.ZERO, PointerInput.Origin.viewport(),
-                                                       coordinates.xCoordinate(), coordinates.yCoordinate()))
-                                       .addAction(pointer.createPointerDown(PointerInput.MouseButton.LEFT.asArg()))
-                                       .addAction(pointer.createPointerUp(PointerInput.MouseButton.LEFT.asArg()));
+        PointerInput.Origin viewportOrigin = PointerInput.Origin.viewport();
+        int x = coordinates.xCoordinate();
+        int y = coordinates.yCoordinate();
+        int leftButton = PointerInput.MouseButton.LEFT.asArg();
+        Interaction moveToPosition = pointer.createPointerMove(Duration.ZERO, viewportOrigin, x, y);
+        Interaction pressButton = pointer.createPointerDown(leftButton);
+        Interaction releaseButton = pointer.createPointerUp(leftButton);
+        Sequence click = new Sequence(pointer, 0);
+        click.addAction(moveToPosition);
+        click.addAction(pressButton);
+        click.addAction(releaseButton);
+        return click;
     }
 
     @Override
@@ -156,9 +168,10 @@ public class SeleniumBrowserSession implements BrowserSession {
 
     @Override
     public Optional<String> cookieValue(String name) {
-        return Optional.ofNullable(driver.manage()
-                                         .getCookieNamed(name))
-                       .map(cookie -> cookie.getValue());
+        WebDriver.Options options = driver.manage();
+        Cookie cookie = options.getCookieNamed(name);
+        return Optional.ofNullable(cookie)
+                       .map(Cookie::getValue);
     }
 
     @Override
@@ -202,23 +215,24 @@ public class SeleniumBrowserSession implements BrowserSession {
 
     @Override
     public void closeAndCleanUp() {
-        RuntimeException closeFailure = null;
+        Optional<RuntimeException> closeFailure = Optional.empty();
         try {
             close();
         } catch (RuntimeException exception) {
-            closeFailure = exception;
+            closeFailure = Optional.of(exception);
         }
         try {
             ExecutionTiming.measure(TimedOperation.DOWNLOAD_CLEANUP, this::clearDownloadedFiles);
         } catch (RuntimeException cleanupFailure) {
-            if (closeFailure != null) {
-                closeFailure.addSuppressed(cleanupFailure);
+            if (closeFailure.isPresent()) {
+                RuntimeException failure = closeFailure.get();
+                failure.addSuppressed(cleanupFailure);
             } else {
                 throw cleanupFailure;
             }
         }
-        if (closeFailure != null) {
-            throw closeFailure;
+        if (closeFailure.isPresent()) {
+            throw closeFailure.get();
         }
     }
 
