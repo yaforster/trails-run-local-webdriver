@@ -48,8 +48,7 @@ public record LocalWebdriverProperties(URI browserBaseUrl, Duration fileDownload
     }
 
     /** Optional browser executable paths; unlike driver paths, unusable values are handled at session creation. */
-    public record BrowserBinaries(Path chrome, Path edge, Path firefox) {
-    }
+    public record BrowserBinaries(Path chrome, Path edge, Path firefox) {}
 
     int fileDownloadTimeoutMillis() {
         return Math.toIntExact(fileDownloadTimeout.toMillis());

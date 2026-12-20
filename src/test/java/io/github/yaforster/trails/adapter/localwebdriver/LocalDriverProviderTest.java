@@ -30,12 +30,9 @@ class LocalDriverProviderTest {
         Path chrome = Files.createFile(directory.resolve("chrome"));
         Path edge = Files.createFile(directory.resolve("edge"));
         Path firefox = Files.createFile(directory.resolve("firefox"));
-        chrome.toFile()
-              .setExecutable(true);
-        edge.toFile()
-            .setExecutable(true);
-        firefox.toFile()
-               .setExecutable(true);
+        chrome.toFile().setExecutable(true);
+        edge.toFile().setExecutable(true);
+        firefox.toFile().setExecutable(true);
         LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(chrome, edge,
                 firefox);
         LocalWebdriverProperties properties = new LocalWebdriverProperties(null, Duration.ofSeconds(30), false,
@@ -54,12 +51,9 @@ class LocalDriverProviderTest {
         Path edge = Files.createFile(directory.resolve("edge"));
         Path chrome = Files.createFile(directory.resolve("chrome"));
         Path firefox = Files.createFile(directory.resolve("firefox"));
-        chrome.toFile()
-              .setExecutable(true);
-        edge.toFile()
-            .setExecutable(true);
-        firefox.toFile()
-               .setExecutable(true);
+        chrome.toFile().setExecutable(true);
+        edge.toFile().setExecutable(true);
+        firefox.toFile().setExecutable(true);
         LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(chrome, edge,
                 firefox);
         LocalWebdriverProperties properties = new LocalWebdriverProperties(null, Duration.ofSeconds(30), false,
@@ -78,12 +72,9 @@ class LocalDriverProviderTest {
         Path firefox = Files.createFile(directory.resolve("firefox"));
         Path chrome = Files.createFile(directory.resolve("chrome"));
         Path edge = Files.createFile(directory.resolve("edge"));
-        chrome.toFile()
-              .setExecutable(true);
-        edge.toFile()
-            .setExecutable(true);
-        firefox.toFile()
-               .setExecutable(true);
+        chrome.toFile().setExecutable(true);
+        edge.toFile().setExecutable(true);
+        firefox.toFile().setExecutable(true);
         LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(chrome, edge,
                 firefox);
         LocalWebdriverProperties properties = new LocalWebdriverProperties(null, Duration.ofSeconds(30), false,
@@ -132,8 +123,7 @@ class LocalDriverProviderTest {
     @DisplayName("Edge ignores the Chrome binary")
     void shouldIgnoreBinaryConfiguredForAnotherBrowser() throws IOException {
         Path chrome = Files.createFile(directory.resolve("chrome"));
-        chrome.toFile()
-              .setExecutable(true);
+        chrome.toFile().setExecutable(true);
         LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(chrome, null,
                 null);
         LocalWebdriverProperties properties = new LocalWebdriverProperties(null, Duration.ofSeconds(30), false,
@@ -151,13 +141,9 @@ class LocalDriverProviderTest {
     @DisplayName("A relative browser binary produces a warning")
     void shouldWarnForRelativeBrowserBinary(CapturedOutput output) throws IOException {
         Path executable = Files.createFile(directory.resolve("relative-browser"));
-        executable.toFile()
-                  .setExecutable(true);
-        Path workingDirectory = Path.of("")
-                                    .toAbsolutePath();
-        Assumptions.assumeTrue(workingDirectory.getRoot()
-                                               .equals(executable.toAbsolutePath()
-                                                                 .getRoot()),
+        executable.toFile().setExecutable(true);
+        Path workingDirectory = Path.of("").toAbsolutePath();
+        Assumptions.assumeTrue(workingDirectory.getRoot().equals(executable.toAbsolutePath().getRoot()),
                 "Relative fixture must share the working directory's filesystem root");
         Path relative = workingDirectory.relativize(executable.toAbsolutePath());
         Assumptions.assumeTrue(Files.isRegularFile(relative) && Files.isExecutable(relative),
@@ -177,13 +163,9 @@ class LocalDriverProviderTest {
     @DisplayName("A relative browser binary is left unset")
     void shouldLeaveRelativeBrowserBinaryUnset() throws IOException {
         Path executable = Files.createFile(directory.resolve("relative-browser"));
-        executable.toFile()
-                  .setExecutable(true);
-        Path workingDirectory = Path.of("")
-                                    .toAbsolutePath();
-        Assumptions.assumeTrue(workingDirectory.getRoot()
-                                               .equals(executable.toAbsolutePath()
-                                                                 .getRoot()));
+        executable.toFile().setExecutable(true);
+        Path workingDirectory = Path.of("").toAbsolutePath();
+        Assumptions.assumeTrue(workingDirectory.getRoot().equals(executable.toAbsolutePath().getRoot()));
         Path relative = workingDirectory.relativize(executable.toAbsolutePath());
         Assumptions.assumeTrue(Files.isRegularFile(relative) && Files.isExecutable(relative));
         LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(relative, null,
@@ -203,8 +185,7 @@ class LocalDriverProviderTest {
     @DisplayName("A non-executable browser binary produces a warning")
     void shouldWarnForNonExecutableBrowserBinary(CapturedOutput output) throws IOException {
         Path nonExecutable = Files.createFile(directory.resolve("non-executable-browser"));
-        nonExecutable.toFile()
-                     .setExecutable(false);
+        nonExecutable.toFile().setExecutable(false);
         Assumptions.assumeFalse(Files.isExecutable(nonExecutable),
                 "Filesystem does not represent a regular file without execution permission");
         LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(null, null,
@@ -222,8 +203,7 @@ class LocalDriverProviderTest {
     @DisplayName("A non-executable browser binary is left unset")
     void shouldLeaveNonExecutableBrowserBinaryUnset() throws IOException {
         Path nonExecutable = Files.createFile(directory.resolve("non-executable-browser"));
-        nonExecutable.toFile()
-                     .setExecutable(false);
+        nonExecutable.toFile().setExecutable(false);
         Assumptions.assumeFalse(Files.isExecutable(nonExecutable));
         LocalWebdriverProperties.BrowserBinaries binaries = new LocalWebdriverProperties.BrowserBinaries(null, null,
                 nonExecutable);

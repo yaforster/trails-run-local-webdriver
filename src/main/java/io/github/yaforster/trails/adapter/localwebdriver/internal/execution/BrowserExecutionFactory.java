@@ -49,8 +49,7 @@ public final class BrowserExecutionFactory {
             BrowserExecution execution = initializeExecution(driver, initializer, browserSessionFactory, documents);
             return Optional.of(execution);
         } catch (RuntimeException exception) {
-            String failureType = exception.getClass()
-                                          .getSimpleName();
+            String failureType = exception.getClass().getSimpleName();
             LOGGER.warn("{} WebDriver session initialization failed: {}", sessionDescription, failureType);
             return Optional.empty();
         }

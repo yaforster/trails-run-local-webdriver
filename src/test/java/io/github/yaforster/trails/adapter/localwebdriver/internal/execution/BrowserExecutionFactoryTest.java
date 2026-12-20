@@ -1,9 +1,9 @@
 package io.github.yaforster.trails.adapter.localwebdriver.internal.execution;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.doThrow;
 
 import io.github.yaforster.trails.adapter.localwebdriver.internal.document.PdfBoxDocumentExecution;
 import java.util.Optional;
@@ -19,8 +19,7 @@ class BrowserExecutionFactoryTest {
         WebDriver driver = mock();
         RuntimeException initializationFailure = new IllegalStateException("Initialization failed");
         RuntimeException cleanupFailure = new IllegalStateException("Browser disconnected");
-        doThrow(cleanupFailure).when(driver)
-                               .quit();
+        doThrow(cleanupFailure).when(driver).quit();
 
         BrowserExecutionFactory.createWithBrowserSessionFactory("Local Chrome", () -> driver, ignored -> {
             throw initializationFailure;

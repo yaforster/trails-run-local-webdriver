@@ -13,8 +13,7 @@ final class DownloadStabilityTracker {
     private int emptyPolls;
 
     Optional<List<DownloadSnapshot>> observeSnapshots(List<DownloadSnapshot> artifacts) {
-        if (artifacts.stream()
-                     .anyMatch(artifact -> DownloadFileNamePolicy.isDownloadInProgress(artifact.name()))) {
+        if (artifacts.stream().anyMatch(artifact -> DownloadFileNamePolicy.isDownloadInProgress(artifact.name()))) {
             previous = Collections.emptyList();
             stablePolls = 0;
             emptyPolls = 0;

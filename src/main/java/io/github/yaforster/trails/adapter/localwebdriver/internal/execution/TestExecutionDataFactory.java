@@ -76,25 +76,22 @@ public final class TestExecutionDataFactory {
     }
 
     private List<WebDriverData> configureRequestedBrowsers(List<Browser> browsers, URL applicationUrl) {
-        return browsers.stream()
-                       .map(browser -> {
-                           DriverProvider provider = drivers.get(browser);
-                           return new WebDriverData(provider, applicationUrl, browser);
-                       })
-                       .toList();
+        return browsers.stream().map(browser -> {
+            DriverProvider provider = drivers.get(browser);
+            return new WebDriverData(provider, applicationUrl, browser);
+        }).toList();
     }
 
     private TestPlan requireExecutablePlan(Long testPlanId) {
         return testPlans.getExecutableTestPlan(testPlanId)
-                        .orElseThrow(() -> new EntityMissingException(
-                                "Test plan with id " + testPlanId + " could not be found."));
+                .orElseThrow(
+                        () -> new EntityMissingException("Test plan with id " + testPlanId + " could not be found."));
     }
 
     private URL resolveBrowserStageUrl(Long applicationId, Long stageId) {
         StageDatabaseService.StageDetails details = new StageDatabaseService.StageDetails(applicationId, stageId, true);
         PersistedStage stage = stages.getStage(details)
-                                     .orElseThrow(() -> new EntityMissingException(
-                                             "Stage with id " + stageId + " could not be found."));
+                .orElseThrow(() -> new EntityMissingException("Stage with id " + stageId + " could not be found."));
         String stageUrl = stage.url();
         URI stageUri = URI.create(stageUrl);
         URI browserUri = replaceLoopbackOrigin(stageUri);
@@ -108,14 +105,9 @@ public final class TestExecutionDataFactory {
         URI base = browserBaseUri.get();
         // A remote browser's localhost points to its own machine. Replace only the
         // origin and preserve encoded path, query and fragment from the persisted URL.
-        String path = Optional.ofNullable(stageUri.getRawPath())
-                              .orElse("");
-        String query = Optional.ofNullable(stageUri.getRawQuery())
-                               .map(value -> "?" + value)
-                               .orElse("");
-        String fragment = Optional.ofNullable(stageUri.getRawFragment())
-                                  .map(value -> "#" + value)
-                                  .orElse("");
+        String path = Optional.ofNullable(stageUri.getRawPath()).orElse("");
+        String query = Optional.ofNullable(stageUri.getRawQuery()).map(value -> "?" + value).orElse("");
+        String fragment = Optional.ofNullable(stageUri.getRawFragment()).map(value -> "#" + value).orElse("");
         String origin = base.getScheme() + "://" + base.getAuthority();
         String location = path + query + fragment;
         URI browserOrigin = URI.create(origin);

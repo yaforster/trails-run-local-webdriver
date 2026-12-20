@@ -2,12 +2,11 @@ package io.github.yaforster.trails.adapter.localwebdriver.internal.browser;
 
 import io.github.yaforster.trails.core.test.action.browser.viewport.ViewportDimensions;
 import io.github.yaforster.trails.core.test.action.browser.viewport.ViewportResizeOutcome;
+import java.util.List;
+import java.util.Optional;
 import org.openqa.selenium.Dimension;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
-
-import java.util.List;
-import java.util.Optional;
 
 class SeleniumViewportResizer {
 
@@ -30,9 +29,7 @@ class SeleniumViewportResizer {
     private ViewportResizeOutcome resizeFromMeasuredViewport(ViewportDimensions requested, ViewportDimensions initial) {
         Dimension outerWindow;
         try {
-            outerWindow = driver.manage()
-                                .window()
-                                .getSize();
+            outerWindow = driver.manage().window().getSize();
         } catch (RuntimeException exception) {
             return failure(requested, Optional.of(initial), "Could not read current outer window size", exception);
         }
@@ -50,9 +47,7 @@ class SeleniumViewportResizer {
     private ViewportResizeOutcome resizeWindowAndVerifyViewport(ViewportDimensions requested,
             ViewportDimensions initial, Dimension targetOuterWindow) {
         try {
-            driver.manage()
-                  .window()
-                  .setSize(targetOuterWindow);
+            driver.manage().window().setSize(targetOuterWindow);
         } catch (RuntimeException exception) {
             return reportResizeFailureWithLatestMeasurement(requested, initial, exception);
         }

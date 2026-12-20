@@ -43,8 +43,7 @@ final class PdfTextMatchLocator extends PDFTextStripper {
     @Override
     protected void writeString(String text, List<TextPosition> positions) {
         // PDFBox numbers pages from one; its image renderer indexes them from zero.
-        positionsByPage.computeIfAbsent(getCurrentPageNo() - 1, ignored -> new ArrayList<>())
-                       .addAll(positions);
+        positionsByPage.computeIfAbsent(getCurrentPageNo() - 1, ignored -> new ArrayList<>()).addAll(positions);
     }
 
     private Optional<TextMatch> findOnPage(int pageIndex, List<TextPosition> positions, String searchText) {
@@ -61,8 +60,7 @@ final class PdfTextMatchLocator extends PDFTextStripper {
     private List<PositionedCharacter> indexSearchableCharacters(List<TextPosition> positions) {
         List<PositionedCharacter> characters = new ArrayList<>();
         for (TextPosition position : positions) {
-            for (char character : position.getUnicode()
-                                          .toCharArray()) {
+            for (char character : position.getUnicode().toCharArray()) {
                 if (!Character.isWhitespace(character)) {
                     characters.add(new PositionedCharacter(normalizeCase(character), position));
                 }
@@ -93,12 +91,9 @@ final class PdfTextMatchLocator extends PDFTextStripper {
         // PDFBox reports the text baseline. Subtracting the letter height gives its
         // upper edge, so the proof shows the whole word rather than cutting it off.
         return characters.stream()
-                         .map(character -> character.position()
-                                                    .getYDirAdj()
-                                 - character.position()
-                                            .getHeightDir())
-                         .min(Float::compare)
-                         .orElse(0F);
+                .map(character -> character.position().getYDirAdj() - character.position().getHeightDir())
+                .min(Float::compare)
+                .orElse(0F);
     }
 
     private char normalizeCase(char character) {

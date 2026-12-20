@@ -56,8 +56,7 @@ final class SeleniumElementInteractions {
     BrowserElementText readText(Locator locator) {
         return withCurrentElement(locator, element -> {
             String description = describeElement(element);
-            String normalizedText = element.getText()
-                                           .toLowerCase();
+            String normalizedText = element.getText().toLowerCase();
             return new BrowserElementText(description, normalizedText);
         });
     }
@@ -147,11 +146,7 @@ final class SeleniumElementInteractions {
         if (isUsable(element) && isNativeControl(element)) {
             return element;
         }
-        return element.findElements(CHILD_CONTROLS)
-                      .stream()
-                      .filter(this::isUsable)
-                      .findFirst()
-                      .orElse(element);
+        return element.findElements(CHILD_CONTROLS).stream().filter(this::isUsable).findFirst().orElse(element);
     }
 
     private boolean isNativeControl(WebElement element) {
@@ -180,8 +175,7 @@ final class SeleniumElementInteractions {
         try {
             Thread.sleep(delayMillis);
         } catch (InterruptedException exception) {
-            Thread.currentThread()
-                  .interrupt();
+            Thread.currentThread().interrupt();
             throw new IllegalStateException("Typing action was interrupted while waiting after clearing the input.",
                     exception);
         }

@@ -44,15 +44,14 @@ class SeleniumViewportOperations {
         if (unit != ViewportMoveUnit.VIEWPORTS) {
             return amount;
         }
-        Object height = javascript().executeScript(
-                "return window.innerHeight || document.documentElement.clientHeight || 0;");
+        Object height = javascript()
+                .executeScript("return window.innerHeight || document.documentElement.clientHeight || 0;");
         return height instanceof Number number ? amount * number.doubleValue() : amount;
     }
 
     private void pageFlip(ViewportMoveDirection direction, double amount) {
         CharSequence key = direction == ViewportMoveDirection.UP ? Keys.PAGE_UP : Keys.PAGE_DOWN;
-        WebElement activeElement = driver.switchTo()
-                                         .activeElement();
+        WebElement activeElement = driver.switchTo().activeElement();
         int pageCount = Math.max(0, (int) Math.round(amount));
         for (int page = 0; page < pageCount; page++) {
             activeElement.sendKeys(key);

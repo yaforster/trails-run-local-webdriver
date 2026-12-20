@@ -8,9 +8,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.io.TempDir;
 
 class FileSystemDownloadStoreTest {
@@ -42,8 +42,7 @@ class FileSystemDownloadStoreTest {
         FileSystemDownloadStore downloads = new FileSystemDownloadStore(temporaryDirectory, 500);
 
         List<FileData> downloadedFiles = downloads.downloadedFiles();
-        assertThat(downloadedFiles).extracting(FileData::fileName)
-                                   .containsExactly("verification-artifact.txt");
+        assertThat(downloadedFiles).extracting(FileData::fileName).containsExactly("verification-artifact.txt");
     }
 
     @Test
@@ -55,8 +54,7 @@ class FileSystemDownloadStoreTest {
 
         List<FileData> downloadedFiles = downloads.downloadedFiles();
 
-        byte[] content = downloadedFiles.getFirst()
-                                        .content();
+        byte[] content = downloadedFiles.getFirst().content();
         assertThat(content).isEqualTo("downloaded fixture".getBytes(StandardCharsets.UTF_8));
     }
 

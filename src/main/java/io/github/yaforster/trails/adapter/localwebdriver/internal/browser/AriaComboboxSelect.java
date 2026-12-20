@@ -1,14 +1,13 @@
 package io.github.yaforster.trails.adapter.localwebdriver.internal.browser;
 
+import java.time.Duration;
+import java.util.Optional;
 import org.openqa.selenium.By;
 import org.openqa.selenium.NoSuchElementException;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.WebDriverWait;
-
-import java.time.Duration;
-import java.util.Optional;
 
 final class AriaComboboxSelect {
 
@@ -42,15 +41,13 @@ final class AriaComboboxSelect {
 
     private boolean selectOptionIfVisible(String label) {
         Optional<WebElement> matchingOption = driver.findElements(OPTION)
-                                                    .stream()
-                                                    .filter(option -> option.isDisplayed()
-                                                            && label.equals(option.getText()))
-                                                    .findFirst();
+                .stream()
+                .filter(option -> option.isDisplayed() && label.equals(option.getText()))
+                .findFirst();
         if (matchingOption.isEmpty()) {
             return false;
         }
-        matchingOption.get()
-                      .click();
+        matchingOption.get().click();
         return true;
     }
 

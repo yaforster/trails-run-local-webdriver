@@ -1,15 +1,15 @@
 package io.github.yaforster.trails.adapter.localwebdriver;
 
-import io.github.yaforster.trails.adapter.localwebdriver.internal.document.PdfBoxDocumentExecution;
 import io.github.yaforster.trails.adapter.localwebdriver.internal.browser.SeleniumBrowserSession;
+import io.github.yaforster.trails.adapter.localwebdriver.internal.document.PdfBoxDocumentExecution;
 import io.github.yaforster.trails.adapter.localwebdriver.internal.execution.BrowserExecutionFactory;
 import io.github.yaforster.trails.core.test.Browser;
 import io.github.yaforster.trails.core.test.BrowserExecution;
 import io.github.yaforster.trails.core.test.DriverProvider;
-import java.io.IOException;
 import java.io.File;
-import java.nio.file.Path;
+import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -63,43 +63,34 @@ final class LocalDriverProvider implements DriverProvider {
 
     private ChromeDriver chromeDriver(Path downloadDirectory) {
         ChromeOptions options = chromeOptions(downloadDirectory);
-        Optional<Path> executable = Optional.ofNullable(properties.drivers()
-                                                                  .chrome());
+        Optional<Path> executable = Optional.ofNullable(properties.drivers().chrome());
         if (executable.isEmpty()) {
             return new ChromeDriver(options);
         }
-        File driverFile = executable.get()
-                                    .toFile();
-        ChromeDriverService service = new ChromeDriverService.Builder().usingDriverExecutable(driverFile)
-                                                                       .build();
+        File driverFile = executable.get().toFile();
+        ChromeDriverService service = new ChromeDriverService.Builder().usingDriverExecutable(driverFile).build();
         return new ChromeDriver(service, options);
     }
 
     private EdgeDriver edgeDriver(Path downloadDirectory) {
         EdgeOptions options = edgeOptions(downloadDirectory);
-        Optional<Path> executable = Optional.ofNullable(properties.drivers()
-                                                                  .edge());
+        Optional<Path> executable = Optional.ofNullable(properties.drivers().edge());
         if (executable.isEmpty()) {
             return new EdgeDriver(options);
         }
-        File driverFile = executable.get()
-                                    .toFile();
-        EdgeDriverService service = new EdgeDriverService.Builder().usingDriverExecutable(driverFile)
-                                                                   .build();
+        File driverFile = executable.get().toFile();
+        EdgeDriverService service = new EdgeDriverService.Builder().usingDriverExecutable(driverFile).build();
         return new EdgeDriver(service, options);
     }
 
     private FirefoxDriver firefoxDriver(Path downloadDirectory) {
         FirefoxOptions options = firefoxOptions(downloadDirectory);
-        Optional<Path> executable = Optional.ofNullable(properties.drivers()
-                                                                  .firefox());
+        Optional<Path> executable = Optional.ofNullable(properties.drivers().firefox());
         if (executable.isEmpty()) {
             return new FirefoxDriver(options);
         }
-        File driverFile = executable.get()
-                                    .toFile();
-        GeckoDriverService service = new GeckoDriverService.Builder().usingDriverExecutable(driverFile)
-                                                                     .build();
+        File driverFile = executable.get().toFile();
+        GeckoDriverService service = new GeckoDriverService.Builder().usingDriverExecutable(driverFile).build();
         return new FirefoxDriver(service, options);
     }
 
@@ -109,11 +100,9 @@ final class LocalDriverProvider implements DriverProvider {
         if (properties.headless()) {
             options.addArguments("--headless=new");
         }
-        Path configuredBinary = properties.browserBinaries()
-                                          .chrome();
+        Path configuredBinary = properties.browserBinaries().chrome();
         Optional<Path> binary = usableBrowserBinary(configuredBinary);
-        binary.map(Path::toFile)
-              .ifPresent(options::setBinary);
+        binary.map(Path::toFile).ifPresent(options::setBinary);
         return options;
     }
 
@@ -123,11 +112,9 @@ final class LocalDriverProvider implements DriverProvider {
         if (properties.headless()) {
             options.addArguments("--headless=new");
         }
-        Path configuredBinary = properties.browserBinaries()
-                                          .edge();
+        Path configuredBinary = properties.browserBinaries().edge();
         Optional<Path> binary = usableBrowserBinary(configuredBinary);
-        binary.map(Path::toFile)
-              .ifPresent(options::setBinary);
+        binary.map(Path::toFile).ifPresent(options::setBinary);
         return options;
     }
 
@@ -137,8 +124,7 @@ final class LocalDriverProvider implements DriverProvider {
         if (properties.headless()) {
             options.addArguments("--headless");
         }
-        Path configuredBinary = properties.browserBinaries()
-                                          .firefox();
+        Path configuredBinary = properties.browserBinaries().firefox();
         Optional<Path> binary = usableBrowserBinary(configuredBinary);
         binary.ifPresent(options::setBinary);
         return options;

@@ -5,12 +5,6 @@ import io.github.yaforster.trails.core.test.action.document.DocumentExecution;
 import io.github.yaforster.trails.core.test.action.document.DocumentTextExtractionException;
 import io.github.yaforster.trails.core.test.action.document.ExtractedDocumentContent;
 import io.github.yaforster.trails.core.test.action.document.PdfVisualProof;
-import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.rendering.ImageType;
-import org.apache.pdfbox.rendering.PDFRenderer;
-import org.apache.pdfbox.text.PDFTextStripper;
-
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -18,6 +12,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Locale;
 import java.util.Optional;
+import javax.imageio.ImageIO;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.rendering.ImageType;
+import org.apache.pdfbox.rendering.PDFRenderer;
+import org.apache.pdfbox.text.PDFTextStripper;
 
 /** Extracts text and visual proofs from downloaded PDF documents. */
 public class PdfBoxDocumentExecution implements DocumentExecution {
@@ -32,8 +31,7 @@ public class PdfBoxDocumentExecution implements DocumentExecution {
     @Override
     public boolean isPdf(FileData file) {
         String fileName = file.fileName();
-        if (fileName != null && fileName.toLowerCase(Locale.ROOT)
-                                        .endsWith(".pdf")) {
+        if (fileName != null && fileName.toLowerCase(Locale.ROOT).endsWith(".pdf")) {
             return true;
         }
         byte[] content = file.content();
@@ -133,8 +131,7 @@ public class PdfBoxDocumentExecution implements DocumentExecution {
     private String encodePng(BufferedImage image) throws IOException {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         ImageIO.write(image, "png", output);
-        return Base64.getEncoder()
-                     .encodeToString(output.toByteArray());
+        return Base64.getEncoder().encodeToString(output.toByteArray());
     }
 
 }
